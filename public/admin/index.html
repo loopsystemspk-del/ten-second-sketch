@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>J.A.R.V.I.S. // Ten Second Sketch Command HUD</title>
+  <link rel="icon" type="image/png" href="../favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./admin.css" />
+</head>
+<body>
+  <div class="hud-bg-grid"></div>
+  <div class="hud-scanline"></div>
+
+  <!-- LOGIN GATE -->
+  <div id="auth-gate" class="auth-gate">
+    <div class="auth-card hud-panel">
+      <div class="arc-reactor">
+        <svg viewBox="0 0 120 120" class="reactor-svg">
+          <circle cx="60" cy="60" r="52" class="ring-outer" />
+          <circle cx="60" cy="60" r="38" class="ring-mid" />
+          <circle cx="60" cy="60" r="20" class="ring-core" />
+        </svg>
+      </div>
+      <div class="hud-kicker">LOOP TECH // TELEMETRY CORE</div>
+      <h1 class="hud-title">J.A.R.V.I.S. HUD</h1>
+      <p class="auth-sub">Ten Second Sketch · Restricted Command Access</p>
+      <form id="login-form" class="auth-form">
+        <input type="password" id="admin-pass" class="hud-input" placeholder="ENTER AUTHORIZATION KEY" autocomplete="current-password" required />
+        <button type="submit" id="btn-login" class="hud-btn hud-btn-primary">INITIALIZE UPLINK →</button>
+      </form>
+      <div id="login-err" class="auth-err hidden"></div>
+    </div>
+  </div>
+
+  <!-- MAIN COMMAND HUD -->
+  <div id="hud-app" class="hud-app hidden">
+    <header class="hud-header">
+      <div class="hud-brand">
+        <div class="mini-reactor"></div>
+        <div>
+          <div class="hud-kicker">TEN SECOND SKETCH // COMMAND</div>
+          <div class="hud-brand-title">J.A.R.V.I.S. TELEMETRY</div>
+        </div>
+      </div>
+      <div class="hud-header-actions">
+        <span class="live-beacon"><span class="pulse-dot"></span><span id="hdr-live">0</span> LIVE</span>
+        <button id="btn-refresh" class="hud-btn hud-btn-sm" title="Refresh now">↻ SYNC</button>
+        <button id="btn-logout" class="hud-btn hud-btn-sm hud-btn-danger">LOCK</button>
+      </div>
+    </header>
+
+    <div class="status-ticker">
+      <span id="ticker-sync">SYNC: --:--:-- UTC</span>
+      <span id="ticker-maint" class="ticker-pill ok">GAME STATUS: ONLINE</span>
+      <span id="ticker-render" class="ticker-pill">RENDER: LIVE</span>
+    </div>
+
+    <!-- KPI STRIP -->
+    <section class="kpi-grid">
+      <div class="hud-panel kpi-card">
+        <div class="kpi-label">PLAYING NOW</div>
+        <div class="kpi-val emerald" id="kpi-live">0</div>
+        <div class="kpi-sub">Active &lt; 3 min</div>
+      </div>
+      <div class="hud-panel kpi-card">
+        <div class="kpi-label">DAU TODAY</div>
+        <div class="kpi-val cyan" id="kpi-dau">0</div>
+        <div class="kpi-sub" id="kpi-new-ret">New 0 · Ret 0</div>
+      </div>
+      <div class="hud-panel kpi-card">
+        <div class="kpi-label">AVG SCORE</div>
+        <div class="kpi-val amber" id="kpi-score">0</div>
+        <div class="kpi-sub" id="kpi-comp">Completion 0%</div>
+      </div>
+      <div class="hud-panel kpi-card">
+        <div class="kpi-label">SHARES (14D)</div>
+        <div class="kpi-val cyan" id="kpi-shares">0</div>
+        <div class="kpi-sub" id="kpi-share-split">Card 0 · Text 0</div>
+      </div>
+      <div class="hud-panel kpi-card">
+        <div class="kpi-label">STREAKS</div>
+        <div class="kpi-val emerald" id="kpi-streak">0</div>
+        <div class="kpi-sub" id="kpi-max-streak">Max: 0 days</div>
+      </div>
+      <div class="hud-panel kpi-card">
+        <div class="kpi-label">AI LOAD TIME</div>
+        <div class="kpi-val" id="kpi-load">0.0s</div>
+        <div class="kpi-sub" id="kpi-load-err">0 failures</div>
+      </div>
+    </section>
+
+    <!-- ROW 1: FUNNEL + 14-DAY TREND -->
+    <section class="two-col">
+      <div class="hud-panel">
+        <div class="panel-head">
+          <h2>CONVERSION FUNNEL (14D)</h2>
+          <span class="panel-tag">SESSIONS</span>
+        </div>
+        <div id="funnel-bars" class="funnel-bars"></div>
+      </div>
+
+      <div class="hud-panel">
+        <div class="panel-head">
+          <h2>DAILY ACTIVE PLAYERS (14D)</h2>
+          <span class="panel-tag">TREND</span>
+        </div>
+        <div id="trend-chart" class="trend-chart"></div>
+      </div>
+    </section>
+
+    <!-- ROW 2: WORLD MAP + TRAFFIC SOURCES -->
+    <section class="two-col">
+      <div class="hud-panel">
+        <div class="panel-head">
+          <h2>GLOBAL SIGNAL MAP</h2>
+          <span class="panel-tag">GEO-IP (NO RAW IPS)</span>
+        </div>
+        <div id="world-map-wrap" class="world-map-wrap"></div>
+        <div id="country-list" class="mini-list"></div>
+      </div>
+
+      <div class="hud-panel">
+        <div class="panel-head">
+          <h2>TRAFFIC &amp; VIRAL SOURCES</h2>
+          <span class="panel-tag">REF / UTM / REFERRER</span>
+        </div>
+        <div id="ref-bars" class="bar-list"></div>
+
+        <div class="panel-head" style="margin-top:18px">
+          <h2>DEVICES &amp; BROWSERS</h2>
+          <span class="panel-tag">TELEMETRY</span>
+        </div>
+        <div id="device-chips" class="chip-grid"></div>
+      </div>
+    </section>
+
+    <!-- ROW 3: FREE-PLAN LIMIT WATCHDOG -->
+    <section class="hud-panel">
+      <div class="panel-head">
+        <h2>FREE-PLAN LIMIT WATCHDOG (SUPABASE + RENDER)</h2>
+        <span class="panel-tag">SERVER-SIDE METRICS</span>
+      </div>
+      <div id="usage-grid" class="usage-grid"></div>
+    </section>
+
+    <!-- ROW 4: PER-PROMPT STATS + HEALTH / ERRORS -->
+    <section class="two-col">
+      <div class="hud-panel">
+        <div class="panel-head">
+          <h2>PER-PROMPT PERFORMANCE</h2>
+          <span class="panel-tag">AVG SCORE / PLAYS</span>
+        </div>
+        <div class="table-wrap">
+          <table class="hud-table">
+            <thead>
+              <tr><th>Prompt</th><th>Plays</th><th>Avg</th><th>Min–Max</th></tr>
+            </thead>
+            <tbody id="prompt-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="hud-panel">
+        <div class="panel-head">
+          <h2>SYSTEM HEALTH &amp; CRASH LOG</h2>
+          <span class="panel-tag">CLIENT ERRORS</span>
+        </div>
+        <div id="error-log" class="error-log"></div>
+      </div>
+    </section>
+
+    <!-- ROW 5: MISSION CONTROL (MAINTENANCE + PROMPT SCHEDULER) -->
+    <section class="hud-panel">
+      <div class="panel-head">
+        <h2>MISSION CONTROL // OVERRIDES &amp; KILL SWITCH</h2>
+        <span class="panel-tag">LIVE CONTROLS</span>
+      </div>
+
+      <div class="control-box">
+        <div class="control-row">
+          <div>
+            <div class="control-title">MAINTENANCE / KILL SWITCH</div>
+            <div class="control-sub">Instantly pauses new plays with a custom notice for all players.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="maint-toggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="control-inline">
+          <input type="text" id="maint-msg" class="hud-input" placeholder="Maintenance message..." />
+          <button id="btn-save-maint" class="hud-btn hud-btn-primary">APPLY</button>
+        </div>
+        <div id="maint-status" class="control-msg"></div>
+      </div>
+
+      <div class="control-box" style="margin-top:14px">
+        <div class="control-row">
+          <div>
+            <div class="control-title">DAILY PROMPT SCHEDULER &amp; AI FAIRNESS LAB</div>
+            <div class="control-sub">Edit any day's 7 prompts &amp; decoys, test with CLIP, and save live overrides.</div>
+          </div>
+          <div class="control-inline-sm">
+            <select id="prompt-date-select" class="hud-input hud-select"></select>
+          </div>
+        </div>
+        <div id="prompt-editor-list" class="prompt-editor-list"></div>
+        <div class="control-inline" style="margin-top:12px">
+          <button id="btn-save-prompts" class="hud-btn hud-btn-primary">💾 COMPUTE CLIP EMBEDDINGS &amp; SAVE OVERRIDE</button>
+          <span id="prompt-save-status" class="control-msg"></span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- AI FAIRNESS TEST MODAL -->
+  <div id="fairness-modal" class="modal-backdrop hidden">
+    <div class="hud-panel modal-hud">
+      <div class="panel-head">
+        <h2>⚡ AI FAIRNESS LAB</h2>
+        <button id="btn-close-fairness" class="hud-btn hud-btn-sm">✕</button>
+      </div>
+      <div class="fairness-prompt" id="fairness-prompt-label">Prompt: "a sad fridge"</div>
+      <div class="fairness-canvas-wrap">
+        <canvas id="fairness-canvas" width="320" height="320"></canvas>
+      </div>
+      <div class="control-inline" style="margin-top:10px">
+        <button id="btn-fairness-clear" class="hud-btn hud-btn-sm">CLEAR</button>
+        <button id="btn-fairness-run" class="hud-btn hud-btn-primary" style="flex:1">RUN CLIP JUDGMENT ⚡</button>
+      </div>
+      <div id="fairness-result" class="fairness-result">Draw a quick test sketch above and click Run CLIP Judgment.</div>
+    </div>
+  </div>
+
+  <script type="module" src="./admin.js"></script>
+</body>
+</html>

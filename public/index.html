@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Ten Second Sketch — Daily AI Drawing Game</title>
+  <meta name="description" content="7 wild prompts. 10 seconds each. Draw fast — AI judges your chaos. Play free in your browser, new prompts every day." />
+  <meta name="theme-color" content="#FFFDF7" />
+
+  <!-- Open Graph / WhatsApp / iMessage -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Ten Second Sketch — Daily AI Drawing Game" />
+  <meta property="og:description" content="7 wild prompts. 10 seconds each. Draw fast — AI judges your chaos. Same 7 prompts for everyone every day!" />
+  <meta property="og:image" content="https://ten-second-sketch.onrender.com/og-preview.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:url" content="https://ten-second-sketch.onrender.com/" />
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Ten Second Sketch — Daily AI Drawing Game" />
+  <meta name="twitter:description" content="7 wild prompts. 10 seconds each. Draw fast — AI judges your chaos." />
+  <meta name="twitter:image" content="https://ten-second-sketch.onrender.com/og-preview.png" />
+
+  <link rel="icon" type="image/png" href="./favicon.png" />
+  <link rel="apple-touch-icon" href="./favicon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand-lockup" id="brand-home" role="button" tabindex="0" aria-label="Ten Second Sketch Home">
+        <span class="brand-badge">10s</span>
+        <span class="brand-title">SKETCH</span>
+      </div>
+      <div class="top-controls">
+        <span class="day-pill" id="header-day-pill">DAY #1</span>
+        <span class="streak-pill hidden" id="header-streak-pill" title="Daily streak">🔥 0</span>
+        <button class="icon-btn" id="btn-sound" aria-label="Toggle sound" title="Toggle sound">🔊</button>
+        <button class="icon-btn" id="btn-help" aria-label="How to play" title="How to play">?</button>
+      </div>
+    </header>
+
+    <!-- AI Model Status Pill (non-blocking background loader) -->
+    <div id="ai-status-bar" class="ai-status-bar" aria-live="polite">
+      <div class="ai-status-inner">
+        <span class="ai-dot loading" id="ai-dot"></span>
+        <span class="ai-status-text" id="ai-status-text">Warming up AI critic...</span>
+        <span class="ai-status-pct" id="ai-status-pct">0%</span>
+      </div>
+      <div class="ai-progress-track">
+        <div class="ai-progress-fill" id="ai-progress-fill" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <!-- SCREEN 1: LANDING -->
+    <main id="screen-home" class="screen active">
+      <div class="home-card">
+        <div class="mascot-wrap" id="home-mascot"></div>
+        <div class="home-meta">
+          <span class="tag-yellow" id="home-date-tag">DAY #1 · DEC 30</span>
+        </div>
+        <h1 class="hero-title">TEN SECOND<br /><span class="accent">SKETCH</span></h1>
+        <p class="hero-sub">7 wild prompts. 10 seconds each.<br />Draw fast — AI judges your chaos.</p>
+
+        <div class="home-actions">
+          <button id="btn-play" class="btn btn-primary btn-xl">PLAY TODAY'S 7 →</button>
+        </div>
+
+        <div class="home-features">
+          <div class="feat-chip">⏱ 10s panic timer</div>
+          <div class="feat-chip">🧠 Free in-browser AI</div>
+          <div class="feat-chip">🌍 Same 7 daily</div>
+        </div>
+      </div>
+      <p class="reset-note">New prompts daily at 00:00 UTC · Built by Loop Tech.</p>
+    </main>
+
+    <!-- SCREEN 2: PLAY (DRAWING) -->
+    <main id="screen-play" class="screen">
+      <div class="play-header">
+        <div class="round-dots" id="round-dots"></div>
+        <div class="timer-badge" id="timer-badge">
+          <span class="timer-icon">⏱</span>
+          <span id="timer-value">10.0</span>s
+        </div>
+      </div>
+
+      <div class="prompt-banner">
+        <div class="prompt-label">DRAW THIS <span id="round-counter">(1/7)</span></div>
+        <div class="prompt-text" id="prompt-text">a sad fridge</div>
+      </div>
+
+      <div class="timer-bar-track">
+        <div class="timer-bar-fill" id="timer-bar-fill" style="width: 100%"></div>
+      </div>
+
+      <div class="canvas-stage" id="canvas-stage">
+        <canvas id="draw-canvas"></canvas>
+        <div class="canvas-overlay" id="canvas-overlay">
+          <div class="overlay-pill">✍️ Touch canvas to start 10s!</div>
+        </div>
+        <div class="judging-overlay hidden" id="judging-overlay">
+          <div class="spinner"></div>
+          <div class="judging-text" id="judging-text">Sketchy is judging...</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="size-group" role="group" aria-label="Pen size">
+          <button class="tool-btn size-btn" data-size="4" aria-label="Thin pen"><span class="dot sm"></span></button>
+          <button class="tool-btn size-btn active" data-size="8" aria-label="Medium pen"><span class="dot md"></span></button>
+          <button class="tool-btn size-btn" data-size="14" aria-label="Thick pen"><span class="dot lg"></span></button>
+        </div>
+        <div class="action-group">
+          <button class="tool-btn" id="btn-undo" aria-label="Undo">↩ Undo</button>
+          <button class="tool-btn" id="btn-clear" aria-label="Clear">🗑 Clear</button>
+          <button class="tool-btn btn-done-early hidden" id="btn-done-early">Done ✓</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- SCREEN 3: ROUND REVEAL -->
+    <main id="screen-reveal" class="screen">
+      <div class="reveal-card">
+        <div class="reveal-top">
+          <div class="reveal-thumb-wrap">
+            <img id="reveal-thumb" alt="Your sketch" />
+            <span class="reveal-round-tag" id="reveal-round-tag">1/7</span>
+          </div>
+          <div class="reveal-score-col">
+            <div class="reveal-prompt-mini" id="reveal-prompt-mini">a sad fridge</div>
+            <div class="score-big-row">
+              <span class="score-big" id="reveal-score">88</span>
+              <span class="score-denom">/100</span>
+              <span class="score-emoji" id="reveal-emoji">🔥</span>
+            </div>
+            <div class="ai-guess-pill" id="reveal-guess-pill">AI saw: a sad fridge</div>
+          </div>
+        </div>
+
+        <div class="quip-box">
+          <div class="quip-mascot" id="reveal-mascot"></div>
+          <p class="quip-text" id="reveal-quip">"Honestly? Museum-grade panic."</p>
+        </div>
+
+        <div class="runner-ups" id="reveal-runners"></div>
+
+        <button id="btn-next-round" class="btn btn-primary btn-lg">NEXT PROMPT →</button>
+      </div>
+    </main>
+
+    <!-- SCREEN 4: END SCREEN & SHARE CARD -->
+    <main id="screen-end" class="screen">
+      <div class="end-card">
+        <div class="end-header">
+          <div class="end-mascot" id="end-mascot"></div>
+          <div class="end-summary">
+            <div class="tag-yellow" id="end-day-tag">DAY #1 COMPLETE</div>
+            <div class="end-score-line">
+              <span class="end-score" id="end-total-score">512</span>
+              <span class="end-denom">/ 700</span>
+            </div>
+            <div class="end-tier" id="end-tier">Certified Doodler 🎨</div>
+          </div>
+        </div>
+
+        <div class="emoji-strip" id="end-emoji-strip">🔥🎨😅💀🔥🎨🔥</div>
+
+        <div class="scribble-grid" id="end-scribble-grid"></div>
+
+        <div class="share-actions">
+          <button id="btn-share-img" class="btn btn-primary btn-lg">📸 Share Sketch Card</button>
+          <button id="btn-copy-text" class="btn btn-secondary btn-lg">📋 Copy Score Text</button>
+        </div>
+        <div class="toast hidden" id="share-toast">Copied!</div>
+
+        <div class="stats-footer">
+          <div class="stat-box">
+            <div class="stat-label">STREAK</div>
+            <div class="stat-val" id="end-streak">🔥 1</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">BEST</div>
+            <div class="stat-val" id="end-best">512</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">NEXT GAME</div>
+            <div class="stat-val mono" id="end-countdown">00:00:00</div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="help-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="help-title">How to Play</h2>
+        <button class="icon-btn" id="btn-close-help" aria-label="Close">✕</button>
+      </div>
+      <ul class="help-list">
+        <li><strong>7 prompts a day</strong> — everyone in the world gets the exact same 7 weird prompts (resets at 00:00 UTC).</li>
+        <li><strong>10 seconds per sketch</strong> — the clock starts the moment you touch the canvas.</li>
+        <li><strong>Free in-browser AI</strong> — an open-vocabulary vision AI (CLIP) runs right on your device to judge how recognizable your drawing is against decoy prompts.</li>
+        <li><strong>One shot per day</strong> — share your 7-scribble card and dare your friends to beat your score.</li>
+      </ul>
+      <button id="btn-help-ok" class="btn btn-primary" style="width:100%">Got it, let's draw!</button>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
