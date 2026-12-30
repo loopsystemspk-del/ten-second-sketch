@@ -235,36 +235,54 @@ Deno.serve(async (req) => {
       return json({ ok: true, country });
     }
 
-    // 3. ADMIN: POST /admin/login (rate-limited: 5 attempts / 15 min per hashed IP)
+    // 3. ADMIN: POST /admin/login — 5 attempts / 15 min per hashed IP,
+    // 20 failed attempts / hour across all IPs locks login for one hour.
     if (req.method === "POST" && route === "/admin/login") {
-      const rawIp = getClientIp(req) || "unknown";
+      // Prefer the Cloudflare edge address, which clients cannot freely forge.
+      const rawIp = req.headers.get("cf-connecting-ip")?.trim() || getClientIp(req) || "unknown";
       const ipHash = (await sha256Hex("login:" + jwtSecret + ":" + rawIp)).slice(0, 24);
-      const allowed = await checkRateLimit(sb, "login:" + ipHash, 5, 900);
-      if (!allowed) {
-        return json({ error: "Too many login attempts. Try again in 15 minutes." }, 429);
+      const bucket = "login:" + ipHash;
+      const { data: gate, error: gateError } = await sb.rpc("begin_admin_login", { p_ip: bucket });
+      if (gateError || !gate) return json({ error: "Login temporarily unavailable. Try again shortly." }, 503);
+      if (!gate.allowed) {
+        return json({
+          error: gate.reason === "global"
+            ? "Too many failed login attempts. Login is locked. Try again later."
+            : "Too many login attempts. Try again in 15 minutes.",
+        }, 429);
       }
 
       const body = await req.json().catch(() => ({}));
-      const password = String(body.password || "");
+      const password = typeof body?.password === "string" ? body.password : "";
       const { data: authRow } = await sb.from("config").select("value").eq("key", "admin_auth").maybeSingle();
-      if (!authRow?.value?.salt || !authRow?.value?.hash) {
+      if (!authRow?.value?.salt || !authRow?.value?.hash || !authRow?.value?.session_version) {
         return json({ error: "Admin auth not initialized" }, 500);
       }
+      const isPin = /^[0-9]{4}$/.test(password);
       const candidate = await sha256Hex(`${authRow.value.salt}:${password}`);
-      if (!timingSafeEqual(candidate, authRow.value.hash)) {
-        return json({ error: "Invalid credentials" }, 401);
+      const success = isPin && timingSafeEqual(candidate, authRow.value.hash);
+      const { data: done, error: finishError } = await sb.rpc("finish_admin_login", {
+        p_ip: bucket, p_ticket: gate.ticket, p_success: success,
+      });
+      if (finishError) return json({ error: "Login temporarily unavailable. Try again shortly." }, 503);
+      if (!success) {
+        if (done?.locked) return json({ error: "Too many failed login attempts. Login is locked for one hour." }, 429);
+        return json({ error: "Invalid PIN" }, 401);
       }
 
-      // Reset rate limit on successful login
-      await sb.from("rate_limits").delete().eq("bucket", "login:" + ipHash);
-      const token = await signAdminToken(jwtSecret);
+      const token = await signAdminToken(`${jwtSecret}:pin:${authRow.value.session_version}`);
       return json({ ok: true, token });
     }
 
     // --- All routes below require valid Admin Bearer token ---
     const authHeader = req.headers.get("authorization") || "";
     const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
-    const isAdmin = await verifyAdminToken(bearer, jwtSecret);
+    let isAdmin = false;
+    if (bearer) {
+      const { data: currentAuth } = await sb.from("config").select("value").eq("key", "admin_auth").maybeSingle();
+      const version = currentAuth?.value?.session_version;
+      if (version) isAdmin = await verifyAdminToken(bearer, `${jwtSecret}:pin:${version}`);
+    }
     if (!isAdmin) return json({ error: "Unauthorized" }, 401);
 
     // 4. ADMIN: GET /admin/overview

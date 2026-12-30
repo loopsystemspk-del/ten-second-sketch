@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ten-second-sketch-v1';
+const CACHE_NAME = 'ten-second-sketch-v2';
 const APP_SHELL = [
   './',
   './index.html',

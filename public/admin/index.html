@@ -29,7 +29,22 @@
       <h1 class="hud-title">J.A.R.V.I.S. HUD</h1>
       <p class="auth-sub">Ten Second Sketch · Restricted Command Access</p>
       <form id="login-form" class="auth-form">
-        <input type="password" id="admin-pass" class="hud-input" placeholder="ENTER AUTHORIZATION KEY" autocomplete="current-password" required />
+        <label for="admin-pass" class="hud-kicker">ENTER 4-DIGIT PIN</label>
+        <input type="password" id="admin-pass" class="hud-input pin-input" placeholder="••••" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" minlength="4" autocomplete="off" aria-label="4-digit admin PIN" required />
+        <div id="pin-keypad" class="pin-keypad" role="group" aria-label="PIN keypad">
+          <button type="button" data-pin="1">1</button>
+          <button type="button" data-pin="2">2</button>
+          <button type="button" data-pin="3">3</button>
+          <button type="button" data-pin="4">4</button>
+          <button type="button" data-pin="5">5</button>
+          <button type="button" data-pin="6">6</button>
+          <button type="button" data-pin="7">7</button>
+          <button type="button" data-pin="8">8</button>
+          <button type="button" data-pin="9">9</button>
+          <button type="button" data-pin="clear" class="pin-aux" aria-label="Clear PIN">CLR</button>
+          <button type="button" data-pin="0">0</button>
+          <button type="button" data-pin="back" class="pin-aux" aria-label="Delete last digit">⌫</button>
+        </div>
         <button type="submit" id="btn-login" class="hud-btn hud-btn-primary">INITIALIZE UPLINK →</button>
       </form>
       <div id="login-err" class="auth-err hidden"></div>

@@ -418,8 +418,26 @@ async function enterHud() {
   refreshTimer = setInterval(() => syncOverview().catch(() => {}), 30000);
 }
 
+const pinInput = $('admin-pass');
+pinInput.addEventListener('input', () => {
+  pinInput.value = pinInput.value.replace(/[^0-9]/g, '').slice(0, 4);
+});
+$('pin-keypad').addEventListener('click', (e) => {
+  const key = e.target.closest('button[data-pin]')?.dataset.pin;
+  if (key === undefined || $('btn-login').disabled) return;
+  if (key === 'clear') pinInput.value = '';
+  else if (key === 'back') pinInput.value = pinInput.value.slice(0, -1);
+  else if (pinInput.value.length < 4) pinInput.value += key;
+});
+
 $('login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if ($('btn-login').disabled) return;
+  if (!/^[0-9]{4}$/.test(pinInput.value)) {
+    $('login-err').textContent = 'Enter your 4-digit PIN.';
+    $('login-err').classList.remove('hidden');
+    return;
+  }
   $('login-err').classList.add('hidden');
   $('btn-login').disabled = true;
   try {
@@ -432,6 +450,7 @@ $('login-form').addEventListener('submit', async (e) => {
     $('admin-pass').value = '';
     await enterHud();
   } catch (err) {
+    pinInput.value = '';
     $('login-err').textContent = 'ACCESS DENIED: ' + err.message;
     $('login-err').classList.remove('hidden');
   } finally {
